@@ -14,12 +14,17 @@ It needs a local server (opening index.html directly won't load the modules).
 - `?clean` hides the buttons, for screen recording
 
 ## Adding my drawings
-Export each figure from Fresco as a transparent PNG and save it in `assets/figures/`:
-- `parent.png`, `child.png`
+Frames live in `assets/figures/` as transparent PNGs, one figure per file, cropped to the same box on every frame
+and lined up at the feet (e.g. `parent-walk-01.png` to `parent-walk-06.png`).
+They're listed in `FIGURES` in `src/config.js` and play like a flipbook at `FRAME_RATE`: the walk cycle loops while the figure walks in, then the reach frames (`parent-reach-01.png` to `-08`) play once and hold on the last frame.
+The code slides the figures across the room, so walk cycles should be walking on the spot.
 
-For animation, add more frames and list them in `FIGURES` in `main.js`, e.g.
-`frames: ['assets/figures/parent-01.png', 'assets/figures/parent-02.png']`.
-They play like a flipbook at `FRAME_RATE`.
+## Projected content
+Hand-drawn assets in `assets/projection/`:
+- `bubble.png` is the bubble outline. `bubble-fill.png` is a solid version of the same shape, recoloured in code for each state.
+- `spike-01` to `-11`, `badge-01` to `-11` and `infinite-01` to `-11` are the distraction animations.
+
+The **Barrage** button streams distractions at the Family bubble, which turns red.
 
 ## Colour key (from the storyboard)
 blue = hovered, green = chosen, red = under threat, grey = shadows
