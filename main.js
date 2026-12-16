@@ -8,6 +8,7 @@ import { Projector } from "./src/Projector.js";
 import { Figure } from "./src/Figure.js";
 import { WallProjection } from "./src/WallProjection.js";
 import { CameraDirector } from "./src/CameraDirector.js";
+import { Visit } from "./src/Visit.js";
 
 const params = new URLSearchParams(location.search);
 if (params.has("clean")) document.body.classList.add("clean");
@@ -42,13 +43,24 @@ controls.enableDamping = true;
 // ---------------------------------------------------------------------------
 // The exhibit
 // ---------------------------------------------------------------------------
-new Room(scene, renderer, FIGURES);
+const room = new Room(scene, renderer);
 const projector = new Projector(scene);
 const [projection, ...figures] = await Promise.all([
   WallProjection.load(),
   ...FIGURES.map((config) => Figure.load(scene, config)),
 ]);
+const visit = new Visit(figures, projection, projector);
 const director = new CameraDirector(camera, controls);
+
+// Tape on the floor around every spot a figure can stand: where they stop
+// after walking in, and under each bubble
+room.addStandingArea(
+  figures.flatMap((f) => [
+    f.spotX,
+    ...projection.bubbles.map((b) => visit.standX(b, f)),
+  ]),
+  figures.map((f) => f.z),
+);
 
 // ---------------------------------------------------------------------------
 // Buttons
@@ -58,9 +70,7 @@ document
   .forEach((btn) =>
     btn.addEventListener("click", () => director.goTo(btn.dataset.view)),
   );
-document.getElementById("replay").addEventListener("click", () => {
-  for (const f of figures) f.reset();
-});
+document.getElementById("replay").addEventListener("click", () => visit.reset());
 const barrageBtn = document.getElementById("barrage");
 barrageBtn.addEventListener("click", () => {
   const { barrage } = projection;
@@ -87,7 +97,7 @@ renderer.setAnimationLoop(() => {
   const t = clock.elapsedTime;
 
   director.update();
-  for (const f of figures) f.update(t, dt);
+  visit.update(t, dt);
 
   projection.update(t, dt);
   projection.draw(projector.ctx, projector.width, projector.height, t);

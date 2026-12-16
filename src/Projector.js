@@ -32,7 +32,30 @@ export class Projector {
     this.coneHelper.visible = false;
     scene.add(this.coneHelper);
 
+    // A camera matching the beam, for working out where the image lands.
+    // (three.js projects the spotlight's map the same way.)
+    this.beam = new THREE.PerspectiveCamera(
+      THREE.MathUtils.radToDeg(light.angle) * 2,
+      1,
+      0.1,
+      50,
+    );
+    this.beam.position.copy(PROJECTOR_POS);
+    this.beam.lookAt(PROJECTOR_AIM);
+    this.beam.updateMatrixWorld();
+
     this.addHardware(scene);
+  }
+
+  // Where a point of the projected image lands on the wall (z = 0).
+  // u, v: 0-1 across and down the image, as used for the bubbles.
+  wallPoint(u, v) {
+    const origin = this.beam.position;
+    const dir = new THREE.Vector3(u * 2 - 1, 1 - v * 2, 0.5)
+      .unproject(this.beam)
+      .sub(origin)
+      .normalize();
+    return origin.clone().addScaledVector(dir, -origin.z / dir.z);
   }
 
   get width() {

@@ -22,11 +22,21 @@ const numbered = (name, count) =>
 class Bubble {
   constructor(label, i) {
     this.label = label;
-    this.state = "idle"; // a key of COLOURS
+    this.hovered = false; // a visitor's shadow is touching it
+    this.chosen = false; // the family picked it together
+    this.threatened = false; // the barrage is swarming it
     this.x = 0.22 + i * 0.135;
     this.y = 0.42 + (i % 2) * 0.16;
     this.r = 0.065;
     this.phase = i * 1.7;
+  }
+
+  // Which colour to show (a key of COLOURS): threat wins over chosen, and so on
+  get state() {
+    if (this.threatened) return "threat";
+    if (this.chosen) return "chosen";
+    if (this.hovered) return "hovered";
+    return "idle";
   }
 
   positionAt(t) {
@@ -51,7 +61,7 @@ class Barrage {
   setOn(on) {
     this.on = on;
     this.items = [];
-    this.target.state = on ? "threat" : "idle";
+    this.target.threatened = on;
   }
 
   update(t, dt) {

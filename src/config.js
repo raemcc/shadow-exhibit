@@ -2,6 +2,7 @@
 // Distances are in metres. The projection wall sits at z = 0, visitors stand
 // in front of it, and the projector is behind them, so their bodies block the light.
 import * as THREE from "three";
+import { walkIn, browse, lead, follow } from "./behaviours.js";
 
 export const WALL = { width: 8, height: 4.5 };
 export const PROJECTOR_POS = new THREE.Vector3(0, 0.8, 7.5);
@@ -23,6 +24,13 @@ const frameList = (name, pose, count) =>
   );
 
 // startX: where they walk in from. x: where they stop in front of the wall.
+// side: offset when standing under a bubble, so they stand side by side.
+// The child is slightly in front (z), so the two cutouts never overlap exactly.
+//
+// behaviour: how each figure acts in each state of the visit (src/Visit.js).
+// The states decide WHEN things happen; these decide HOW. See src/behaviours.js
+// for what each one does and its options. Speeds are in metres per second,
+// times in seconds.
 export const FIGURES = [
   {
     name: "parent",
@@ -30,23 +38,56 @@ export const FIGURES = [
     startX: -4.5,
     x: -0.7,
     z: 2,
+    side: -0.35,
     frames: frameList("parent", "walk", 6),
     reach: frameList("parent", "reach", 8),
+    behaviour: {
+      walking: walkIn({ speed: 0.9 }),
+      // Unhurried: long holds, keeps going back to Family
+      interacting: browse({
+        speed: 0.6,
+        firstReachAfter: 0.6,
+        holdFor: 3,
+        pauseFor: 0.8,
+        favourite: "Family",
+        favouriteChance: 0.6,
+      }),
+      // Suggests the bubble they touched longest, and walks over
+      choosing: lead({ speed: 0.7 }),
+    },
   },
   {
     name: "child",
     height: 1.35,
     startX: -3.9,
     x: 0.6,
-    z: 2,
+    z: 2.15,
+    side: 0.35,
     frames: frameList("child", "walk", 6),
     reach: frameList("child", "reach", 8),
+    behaviour: {
+      walking: walkIn({ speed: 1.1, delay: 0.4 }),
+      // Restless: short holds, often copies whatever the parent is touching
+      interacting: browse({
+        speed: 1.1,
+        firstReachAfter: 0.2,
+        holdFor: 1.2,
+        pauseFor: 0.2,
+        copies: "parent",
+        copyChance: 0.4,
+      }),
+      // Goes along with the parent's choice after a moment
+      choosing: follow({ speed: 1.2, waitFor: 0.8 }),
+    },
   },
 ];
 export const FIGURE_COLOR = 0xe8202a; // bright red, so the people stand out from their dark shadows
-export const WALK_SPEED = 0.9; // metres per second
-export const REACH_DELAY = 0.6; // seconds to pause after arriving before reaching up
 export const FRAME_RATE = 8; // flipbook frames per second
+
+// Timing of the visit's states (src/Visit.js)
+export const VISIT = {
+  interactFor: 12, // seconds of interacting before they choose a bubble together
+};
 
 // ---------------------------------------------------------------------------
 // Projected content. Colour key from the storyboard:

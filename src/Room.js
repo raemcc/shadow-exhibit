@@ -5,11 +5,10 @@ import { WALL, MARKER } from "./config.js";
 import { woodTexture } from "./textures.js";
 
 export class Room {
-  constructor(scene, renderer, figureConfigs) {
+  constructor(scene, renderer) {
     this.scene = scene;
     this.addFloor(renderer.capabilities.getMaxAnisotropy());
     this.addWall();
-    this.addStandingArea(figureConfigs);
   }
 
   addFloor(maxAnisotropy) {
@@ -44,11 +43,10 @@ export class Room {
     this.scene.add(wall, surround);
   }
 
-  // One taped rectangle around all the figures, so visitors know roughly
-  // where to stand but can still move around inside it.
-  addStandingArea(figureConfigs) {
-    const xs = figureConfigs.map((f) => f.x);
-    const zs = figureConfigs.map((f) => f.z);
+  // One taped rectangle around everywhere the figures stand, so visitors know
+  // roughly where to stand but can still move around inside it.
+  // xs, zs: the positions to enclose.
+  addStandingArea(xs, zs) {
     const minX = Math.min(...xs) - MARKER.padding;
     const maxX = Math.max(...xs) + MARKER.padding;
     const minZ = Math.min(...zs) - MARKER.padding;

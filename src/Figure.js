@@ -1,14 +1,10 @@
-// A visitor: a hand-drawn figure on a flat plane (a "cardboard cutout").
-// It walks in from the side flipping through its walk frames, stops, pauses,
-// then plays its reach frames once and holds the last one.
+// A visitor's body: a hand-drawn figure on a flat plane (a "cardboard cutout").
+// It knows how to move, face the way it's going and play its flipbook
+// animations. It does NOT decide what to do: that comes from its behaviours
+// (src/behaviours.js), which the visit's states (src/Visit.js) run.
 // If the PNGs in assets/figures/ are missing, a placeholder is drawn instead.
 import * as THREE from "three";
-import {
-  FIGURE_COLOR,
-  WALK_SPEED,
-  REACH_DELAY,
-  FRAME_RATE,
-} from "./config.js";
+import { FIGURE_COLOR, FRAME_RATE } from "./config.js";
 import { loadTextures, placeholderTexture } from "./textures.js";
 
 export class Figure {
@@ -25,11 +21,18 @@ export class Figure {
   }
 
   constructor(scene, config, walkFrames, reachFrames) {
-    this.startX = config.startX;
-    this.targetX = config.x;
-    this.walkFrames = walkFrames;
-    this.reachFrames = reachFrames;
-    this.arrivedAt = null; // time it reached its spot
+    this.name = config.name;
+    this.startX = config.startX; // where it walks in from
+    this.spotX = config.x; // where it first stops in front of the wall
+    this.side = config.side ?? 0; // offset so figures stand side by side, not on top of each other
+    this.behaviour = config.behaviour; // { walking, interacting, choosing }
+    this.hovering = null; // the bubble its shadow is touching, if any
+
+    this.animations = {
+      stand: [walkFrames[0]],
+      walk: walkFrames,
+      reach: reachFrames.length ? reachFrames : [walkFrames[0]],
+    };
 
     const first = walkFrames[0];
     const aspect = first.image.width / first.image.height;
@@ -46,30 +49,65 @@ export class Figure {
       alphaTest: 0.5,
     });
     scene.add(this.mesh);
+
+    this.reset(0);
   }
 
-  // Send the figure back to the start to walk in again
-  reset() {
+  get x() {
+    return this.mesh.position.x;
+  }
+  get z() {
+    return this.mesh.position.z;
+  }
+
+  // Back to the start, ready to walk in again
+  reset(t) {
     this.mesh.position.x = this.startX;
-    this.arrivedAt = null;
+    this.hovering = null;
+    this.face(1);
+    this.play("stand", t);
   }
 
-  update(t, dt) {
-    const pos = this.mesh.position;
-    if (pos.x < this.targetX) {
-      // Walking
-      pos.x = Math.min(this.targetX, pos.x + WALK_SPEED * dt);
-      this.showFrame(this.walkFrames[Math.floor(t * FRAME_RATE) % this.walkFrames.length]);
-      return;
+  // 1 = facing right (as drawn), -1 = facing left
+  face(direction) {
+    this.mesh.scale.x = direction;
+  }
+
+  // Start an animation: "stand", "walk" or "reach".
+  // loop: repeat forever. reverse: play backwards (e.g. reach backwards = lower the arm).
+  // Asking for the looping animation that's already playing doesn't restart it.
+  play(name, t, { loop = false, reverse = false } = {}) {
+    const a = this.anim;
+    if (a && loop && a.loop && a.name === name && a.reverse === reverse) return;
+    this.anim = { name, frames: this.animations[name], start: t, loop, reverse };
+    this.animationDone = false;
+  }
+
+  // Walk towards x. Returns true once there.
+  walkTowards(x, speed, t, dt) {
+    const dx = x - this.mesh.position.x;
+    const step = speed * dt;
+    if (Math.abs(dx) <= step) {
+      this.mesh.position.x = x;
+      if (this.anim.name === "walk") this.play("stand", t);
+      return true;
     }
-    // Arrived: pause, then play the reach frames once and hold the last
-    if (this.arrivedAt === null) this.arrivedAt = t;
-    const k = Math.floor((t - this.arrivedAt - REACH_DELAY) * FRAME_RATE);
-    this.showFrame(
-      k < 0 || !this.reachFrames.length
-        ? this.walkFrames[0]
-        : this.reachFrames[Math.min(k, this.reachFrames.length - 1)],
-    );
+    this.mesh.position.x += Math.sign(dx) * step;
+    this.face(Math.sign(dx));
+    this.play("walk", t, { loop: true });
+    return false;
+  }
+
+  // Call every frame: shows the right frame of the current animation
+  update(t) {
+    const { frames, start, loop, reverse } = this.anim;
+    let k = Math.max(0, Math.floor((t - start) * FRAME_RATE));
+    if (loop) k %= frames.length;
+    else {
+      this.animationDone = k >= frames.length - 1;
+      k = Math.min(k, frames.length - 1);
+    }
+    this.showFrame(frames[reverse ? frames.length - 1 - k : k]);
   }
 
   showFrame(tex) {
