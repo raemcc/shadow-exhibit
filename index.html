@@ -3,8 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Shadow Priority Bubbles - Prototype</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>Shadow Priority Bubbles (rebuild)</title>
+  <style>
+    body { margin: 0; background: #0b0b0f; overflow: hidden; }
+    canvas { display: block; }
+  </style>
+
+  <!-- Tells the browser where "three" comes from when a file says: import * as THREE from "three" -->
   <script type="importmap">
     {
       "imports": {
@@ -15,14 +20,6 @@
   </script>
 </head>
 <body>
-  <div id="hud">
-    <button data-view="wide">Wide: the setup</button>
-    <button data-view="visitor">Visitor view</button>
-    <button data-view="wall">Wall close-up</button>
-    <button id="replay">Replay walk-in</button>
-    <button id="barrage">Barrage</button>
-    <label><input type="checkbox" id="helpers" /> Show light cone</label>
-  </div>
   <script type="module" src="main.js"></script>
 </body>
 </html>

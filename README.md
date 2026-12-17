@@ -9,22 +9,26 @@ It needs a local server (opening index.html directly won't load the modules).
 - VS Code: install the **Live Server** extension, right-click `index.html` and choose **Open with Live Server**
 - or in a terminal in this folder: `npx serve`
 
-## URL options
-- `?view=wide`, `?view=visitor`, `?view=wall` start on a camera view
-- `?clean` hides the buttons, for screen recording
+**Live:** https://raemcc.github.io/shadow-exhibit/
+
+Press **space** to reset the scene. The earlier prototype is on the [`prototype`](https://github.com/raemcc/shadow-exhibit/tree/prototype) branch.
+
+## Code
+- `main.js` sets up the scene, `story.js` plays the visit beat by beat
+- `room.js`, `projector.js`, `wall.js` are the room, the spotlight projector and the projected bubbles
+- `figure.js` is one visitor, `speech.js` their speech bubbles, `images.js` recolours and thickens the drawings
 
 ## Adding my drawings
 Frames live in `assets/figures/` as transparent PNGs, one figure per file, cropped to the same box on every frame
 and lined up at the feet (e.g. `parent-walk-01.png` to `parent-walk-06.png`).
-They're listed in `FIGURES` in `src/config.js` and play like a flipbook at `FRAME_RATE`: the walk cycle loops while the figure walks in, then the reach frames (`parent-reach-01.png` to `-08`) play once and hold on the last frame.
-The code slides the figures across the room, so walk cycles should be walking on the spot.
+They play like a flipbook (`FPS` in `figure.js`). The code slides the figures across the room, so walk cycles should be walking on the spot.
 
 ## Projected content
 Hand-drawn assets in `assets/projection/`:
 - `bubble.png` is the bubble outline. `bubble-fill.png` is a solid version of the same shape, recoloured in code for each state.
 - `spike-01` to `-11`, `badge-01` to `-11` and `infinite-01` to `-11` are the distraction animations.
 
-The **Barrage** button streams distractions at the Family bubble, which turns red.
+During the barrage beat, distractions stream at the Family bubble, which turns red.
 
 ## Colour key (from the storyboard)
 blue = hovered, green = chosen, red = under threat, grey = shadows

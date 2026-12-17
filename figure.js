@@ -28,7 +28,7 @@ const COLOUR = "#4169e1"; // royal blue
 // e.g. framePaths("parent", "walk", 6) -> [".../parent-walk-01.png", ... "-06.png"]
 const framePaths = (name, pose, count) =>
   Array.from({ length: count }, (_, i) =>
-    `../assets/figures/${name}-${pose}-${String(i + 1).padStart(2, "0")}.png`);
+    `assets/figures/${name}-${pose}-${String(i + 1).padStart(2, "0")}.png`);
 
 export class Figure {
   // name: "parent" or "child". height: in metres. x, z: where they stand.

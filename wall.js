@@ -103,8 +103,8 @@ export class Wall {
   }
 
   async load() {
-    const outline = await loadImage("../assets/projection/bubble.png");
-    const fill = await loadImage("../assets/projection/bubble-fill.png");
+    const outline = await loadImage("assets/projection/bubble.png");
+    const fill = await loadImage("assets/projection/bubble-fill.png");
     // Pre-colour the outline once for every state, and the fill in green
     this.outlines = {};
     for (const [state, colour] of Object.entries(COLOURS)) {
@@ -120,7 +120,7 @@ export class Wall {
     this.distractionFrames = {};
     for (const [name, { frames }] of Object.entries(DISTRACTIONS)) {
       const paths = Array.from({ length: frames }, (_, i) =>
-        `../assets/projection/${name}-${String(i + 1).padStart(2, "0")}.png`);
+        `assets/projection/${name}-${String(i + 1).padStart(2, "0")}.png`);
       const images = await Promise.all(paths.map(loadImage));
       this.distractionFrames[name] = images.map((img) => recolour(img, DISTRACTION_COLOUR));
     }

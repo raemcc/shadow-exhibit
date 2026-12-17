@@ -1,108 +1,94 @@
-// Entry point: builds the scene from the pieces in src/, hooks up the buttons,
-// and runs the animation loop. Numbers to tweak live in src/config.js.
+// main.js: sets up three.js and runs the animation loop.
+// Everything else (room, projector, visitors, story) lives in its own file.
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { FIGURES } from "./src/config.js";
-import { Room } from "./src/Room.js";
-import { Projector } from "./src/Projector.js";
-import { Figure } from "./src/Figure.js";
-import { WallProjection } from "./src/WallProjection.js";
-import { CameraDirector } from "./src/CameraDirector.js";
-import { Visit } from "./src/Visit.js";
+import { buildRoom } from "./room.js";
+import { Projector } from "./projector.js";
+import { Figure } from "./figure.js";
+import { Wall } from "./wall.js";
+import { playStory, SPOTS } from "./story.js";
 
-const params = new URLSearchParams(location.search);
-if (params.has("clean")) document.body.classList.add("clean");
-
-// ---------------------------------------------------------------------------
-// Renderer, scene, camera
-// ---------------------------------------------------------------------------
-const renderer = new THREE.WebGLRenderer({
-  antialias: true,
-  preserveDrawingBuffer: true,
-});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
+// 1. Renderer: draws the 3D scene into a <canvas> on the page
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; // needed for the visitors' shadows
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
+// 2. Scene: the container everything gets added to
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b0b10);
-// Dim room light, so the projector is the main light source
-scene.add(new THREE.HemisphereLight(0x8890aa, 0x202028, 0.35));
+scene.background = new THREE.Color(0x0b0b0f);
 
-const camera = new THREE.PerspectiveCamera(
-  45,
-  window.innerWidth / window.innerHeight,
-  0.1,
-  100,
-);
+// 3. Camera: looking into the open front of the room, far enough back to see
+// the whole wall and the visitors, like the storyboard
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0, 2.4, 13);
+
+// Drag to look around while we build (we'll swap this for fixed shots later)
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true;
+controls.target.set(0, 1.9, 0);
+controls.update();
 
-// ---------------------------------------------------------------------------
-// The exhibit
-// ---------------------------------------------------------------------------
-const room = new Room(scene, renderer);
+// 4. A very dim light so the room isn't pitch black outside the beam
+scene.add(new THREE.AmbientLight(0xffffff, 0.12));
+
+// 5. The room and the projector
+buildRoom(scene);
 const projector = new Projector(scene);
-const [projection, ...figures] = await Promise.all([
-  WallProjection.load(),
-  ...FIGURES.map((config) => Figure.load(scene, config)),
-]);
-const visit = new Visit(figures, projection, projector);
-const director = new CameraDirector(camera, controls);
 
-// Tape on the floor around every spot a figure can stand: where they stop
-// after walking in, and under each bubble
-room.addStandingArea(
-  figures.flatMap((f) => [
-    f.spotX,
-    ...projection.bubbles.map((b) => visit.standX(b, f)),
-  ]),
-  figures.map((f) => f.z),
-);
+// The wall: the priority bubbles, drawn into the projector's picture
+const wall = new Wall(projector);
+await wall.load();
 
-// ---------------------------------------------------------------------------
-// Buttons
-// ---------------------------------------------------------------------------
-document
-  .querySelectorAll("[data-view]")
-  .forEach((btn) =>
-    btn.addEventListener("click", () => director.goTo(btn.dataset.view)),
-  );
-document.getElementById("replay").addEventListener("click", () => visit.reset());
-const barrageBtn = document.getElementById("barrage");
-barrageBtn.addEventListener("click", () => {
-  const { barrage } = projection;
-  barrage.setOn(!barrage.on);
-  barrageBtn.textContent = barrage.on ? "Stop barrage" : "Barrage";
+// 6. The visitors, starting in the dark at the left (positions are in story.js).
+// Standing about halfway between the wall and the projector makes their
+// shadows roughly twice their height: about 3/4 of the wall for the parent.
+const parent = new Figure(scene, { name: "parent", height: 1.75, ...SPOTS.parent.start });
+const child = new Figure(scene, { name: "child", height: 1.35, reachPose: "onearm", ...SPOTS.child.start });
+await parent.load({ walk: 6, reach: 8, reachup: 8 });
+await child.load({ walk: 6, onearm: 8, reachup: 8 });
+parent.stand();
+child.stand();
+
+// 7. Run the story (story.js)
+playStory({ wall, parent, child });
+
+// CONTROLS: Space = start the story again from the beginning
+//           H = show where the shadow hands are (debug dots)
+addEventListener("keydown", (e) => {
+  if (e.key === " ") location.reload(); // simplest reset: reload the page
+  if (e.key === "h") wall.showHands = !wall.showHands;
 });
-document.getElementById("helpers").addEventListener("change", (e) => {
-  projector.coneHelper.visible = e.target.checked;
-});
-director.goTo(params.get("view") || "wide", true);
+window.debug = { parent, child, projector, wall }; // handy in the browser console
 
-window.addEventListener("resize", () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+// Keep the picture the right shape when the window is resized
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(innerWidth, innerHeight);
 });
 
-// ---------------------------------------------------------------------------
-// Loop
-// ---------------------------------------------------------------------------
+// 8. The loop: runs about 60 times a second, moves things on, redraws the scene
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
-  const dt = clock.getDelta(); // must come first, or dt is always ~0
-  const t = clock.elapsedTime;
+  const dt = clock.getDelta(); // seconds since the last frame
 
-  director.update();
-  visit.update(t, dt);
-
-  projection.update(t, dt);
-  projection.draw(projector.ctx, projector.width, projector.height, t);
-  projector.refresh();
-
-  controls.update();
+  // "Tracking": where each visitor's hands are, turned into where their
+  // shadows land on the wall. The wall uses this to light up bubbles.
+  const hands = [];
+  for (const figure of [parent, child]) {
+    for (const hand of figure.hands()) {
+      hands.push({ who: figure.name, ...projector.pictureSpot(hand) });
+    }
+  }
+  // Is a spot on the wall in anyone's shadow? (used to block distractions)
+  const inShadow = (x, y) => {
+    const spot = projector.wallPoint(x, y);
+    return parent.shades(projector.position, spot) || child.shades(projector.position, spot);
+  };
+  wall.update(dt, hands, inShadow);
+  parent.update(dt);
+  child.update(dt);
   renderer.render(scene, camera);
 });
