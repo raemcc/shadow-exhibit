@@ -17,6 +17,7 @@
 //   flies into a visitor's shadow  -> blocked: it pops
 //   reaches the bubble             -> the bubble shrinks a little
 import { loadImage, recolour } from "./images.js";
+import { later } from "./time.js";
 
 // Colour key from the storyboard
 export const COLOURS = {
@@ -31,10 +32,10 @@ const BUBBLE_WIDTH = 0.15; // fraction of the picture's width
 const FLOAT = { distance: 0.008, speed: 0.6 }; // gentle idle bobbing
 const APPEAR = { time: 1.4, gap: 0.35, rise: 0.04 }; // fade-in: seconds, stagger, how far they float up
 const HOLD_TIME = 2.5; // seconds both people must hold a bubble to choose it
-const CHOSEN = { x: 0.5, y: 0.6, grow: 1.6, speed: 1.2 };
+const CHOSEN = { x: 0.5, y: 0.6, grow: 1.6, speed: 1.2 }; // where the chosen bubble moves to, how big it gets, how quickly
 // Credits: fade in/out time (seconds), reading time (seconds per word, plus a bit extra), line spacing, text block width (fraction of the picture), font size, how faded the bubble gets
 // (width 0.4 keeps the text clear of their shadows while they watch from the "watch" spots in story.js)
-const CREDITS = { fade: 1.5, perWord: 0.3, readExtra: 2, gap: 0.075, width: 0.4, size: 42, dimTo: 0.3 }; // where the chosen bubble moves to, how big it gets, how quickly
+const CREDITS = { fade: 1.5, perWord: 0.3, readExtra: 2, gap: 0.075, width: 0.4, size: 42, dimTo: 0.3 };
 
 // Distractions: your Fresco animations. width = fraction of the picture's width.
 const DISTRACTIONS = {
@@ -166,7 +167,7 @@ export class Wall {
   rollCredits(lines) {
     this.dimChoice = true;
     return new Promise((done) => {
-      setTimeout(() => {
+      later(() => {
         // Wrap the text into a justified block, centred on the wall.
         // How long it stays depends on how many words there are to read.
         const text = lines.join(" ");
@@ -175,7 +176,7 @@ export class Wall {
         const y = 0.5 - ((rows.length - 1) * CREDITS.gap) / 2;
         this.credits = { rows, y, t: 0, hold, done: () => {
           this.dimChoice = false;
-          setTimeout(done, 1200); // give the colour time to come back
+          later(done, 1200); // give the colour time to come back
         } };
       }, 1200); // give the bubble time to fade first
     });
@@ -205,10 +206,10 @@ export class Wall {
   // Returns a promise that finishes when the last one is fully in.
   showBubbles() {
     this.bubbles.forEach((b, i) => {
-      setTimeout(() => (b.shown = true), i * APPEAR.gap * 1000);
+      later(() => (b.shown = true), i * APPEAR.gap * 1000);
     });
     const total = (this.bubbles.length - 1) * APPEAR.gap + APPEAR.time;
-    return new Promise((done) => setTimeout(done, total * 1000));
+    return new Promise((done) => later(done, total * 1000));
   }
 
   // A promise that finishes when the pair have chosen a bubble together,

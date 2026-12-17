@@ -9,6 +9,7 @@
 //  - a THICKENED version is only used for the shadow. The drawings are thin
 //    sticks, but real people have bodies, so their shadows need to be chunkier.
 import * as THREE from "three";
+import { later } from "./time.js";
 import { loadImage, recolour, thicken } from "./images.js";
 import { speechBubble } from "./speech.js";
 
@@ -20,7 +21,7 @@ const FPS = 8; // flipbook frames per second
 const HANDS = { reach: ["left"], onearm: ["right"], reachup: ["left", "right"] };
 const SHADOW_THICKNESS = 14; // how much fatter the shadow is than the drawing (pixels)
 const LOOK_THICKNESS = 4; // how much fatter the visible figure is than your lines (pixels)
-const COLOUR = "#4169e1"; // royal blue
+const COLOUR = "#a62a6b"; // purpley red
 
 // e.g. framePaths("parent", "walk", 6) -> [".../parent-walk-01.png", ... "-06.png"]
 const framePaths = (name, pose, count) =>
@@ -71,7 +72,7 @@ export class Figure {
     const bubble = speechBubble(text);
     this.bubble = bubble;
     this.scene.add(bubble);
-    setTimeout(() => {
+    later(() => {
       this.scene.remove(bubble);
       if (this.bubble === bubble) this.bubble = null;
     }, seconds * 1000);
@@ -126,7 +127,7 @@ export class Figure {
     this.reachDown();
     // after half a second the arms are about halfway down; carry on up from
     // there in the new pose (both reach sets have the same number of frames)
-    setTimeout(() => this.reachUp({ bothHands, from: this.frame }), 500);
+    later(() => this.reachUp({ bothHands, from: this.frame }), 500);
   }
   reachDown() {
     this.play(this.pose, { loop: false, reverse: true });

@@ -4,8 +4,9 @@
 // "wait for this to finish before the next line", so the story runs in order.
 // Everything it uses (walking, reaching, bubbles) is built in the other files.
 
-// Pause the story for a number of seconds
-const wait = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
+// wait(seconds) pauses the story; beat(n) marks where each beat starts, so
+// the controls can jump straight to it (see time.js)
+import { wait, beat } from "./time.js";
 
 // Where everyone stands. x = left/right, z = distance from the wall.
 // Further from the wall = closer to the projector = bigger shadow.
@@ -41,6 +42,7 @@ const goTo = (figure, spot, speed) =>
   figure.walkTo(SPOTS[figure.name][spot].x, SPOTS[figure.name][spot].z, { speed });
 
 export async function playStory({ wall, parent, child }) {
+  beat(1);
   // ---- Beat 1: Arrive ----------------------------------------------------
   // The wall is blank. They walk in side by side and stop in line with each
   // other, so the child's shadow is noticeably smaller than the parent's.
@@ -66,6 +68,7 @@ export async function playStory({ wall, parent, child }) {
   await goTo(child, "stepBack", 0.7);
   await wait(0.6);
 
+  beat(2);
   // ---- Beat 2: Reach out -------------------------------------------------
   // They step apart and each tries it on their own. The parent reaches up with
   // their left hand (Sleep turns blue); the child reaches up with both hands
@@ -88,6 +91,7 @@ export async function playStory({ wall, parent, child }) {
   child.reachDown();
   await wait(1);
 
+  beat(3);
   // ---- Beat 3: Agree -----------------------------------------------------
   // They realise they can touch one together. They walk into the centre, the
   // child coming back in line with the parent, and both reach for Family.
@@ -123,6 +127,7 @@ export async function playStory({ wall, parent, child }) {
   wall.focusChoice();
   await wait(2);
 
+  beat(4);
   // ---- Beat 4: Barrage ---------------------------------------------------
   // Distractions start streaming in from every side at Family. It stays green
   // until the first one hits it, then turns red. They step back to either
@@ -131,6 +136,7 @@ export async function playStory({ wall, parent, child }) {
   await Promise.all([goTo(parent, "guard", 0.9), goTo(child, "guard", 0.9)]);
   await wait(1);
 
+  beat(5);
   // ---- Beat 5: Struggle --------------------------------------------------
   // Panic: each shuffling about on their own side with no plan, switching
   // between one arm and both arms up as they try to swat things away.
@@ -156,6 +162,7 @@ export async function playStory({ wall, parent, child }) {
     await wait(0.4);
   }
 
+  beat(6);
   // ---- Beat 6: Cooperate -------------------------------------------------
   // The child steps back towards the projector: their shadow grows and
   // covers more. That's the moment they realise they need to work together.
@@ -181,6 +188,7 @@ export async function playStory({ wall, parent, child }) {
   child.say("Look, we're joined up!");
   await wait(5);
 
+  beat(7);
   // ---- Beat 7: Protected -------------------------------------------------
   // The barrage gives up and stops, and the wall names the tricks they
   // just blocked.
@@ -192,6 +200,7 @@ export async function playStory({ wall, parent, child }) {
   ]);
   await wait(5);
 
+  beat(8);
   // ---- Beat 8: Leave -----------------------------------------------------
   // They lower their arms, the child walks back in line beside the parent,
   // and they walk off to the right together; the wall resets for the next pair.

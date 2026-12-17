@@ -1,6 +1,6 @@
 // room.js: the exhibit room from the storyboard.
-// A box with the front left open (so we can look in), a white projection wall
-// at the back, dark side walls and a dark floor.
+// A white projection wall at the far end, grey side walls, a wooden floor,
+// and a grey wall behind the projector that's see-through from outside.
 //
 // Units are metres. The projection wall sits at z = 0 and the room runs
 // towards the camera (positive z).
@@ -49,7 +49,15 @@ export function buildRoom(scene) {
   right.rotation.y = -Math.PI / 2;
   right.position.set(width / 2, height / 2, depth / 2);
 
-  for (const side of [left, right]) {
+  // Back wall (behind the projector): grey like the sides. It faces into the
+  // room, and planes are only drawn from the side they face, so from the
+  // usual camera outside the room it's invisible and doesn't block the view.
+  // It only shows when you orbit round to look back at the projector.
+  const back = surface(width, height, WALL_GREY);
+  back.rotation.y = Math.PI;
+  back.position.set(0, height / 2, depth);
+
+  for (const side of [left, right, back]) {
     side.material.emissive.set(WALL_GREY);
     side.material.emissiveIntensity = 0.25;
   }

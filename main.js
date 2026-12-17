@@ -7,6 +7,8 @@ import { Projector } from "./projector.js";
 import { Figure } from "./figure.js";
 import { Wall } from "./wall.js";
 import { playStory, SPOTS } from "./story.js";
+import { time } from "./time.js";
+import { setupUI } from "./ui.js";
 
 // 1. Renderer: draws the 3D scene into a <canvas> on the page
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -51,15 +53,9 @@ await child.load({ walk: 6, onearm: 8, reachup: 8 });
 parent.stand();
 child.stand();
 
-// 7. Run the story (story.js)
+// 7. Controls (ui.js), then run the story (story.js)
+setupUI(wall);
 playStory({ wall, parent, child });
-
-// CONTROLS: Space = start the story again from the beginning
-//           H = show where the shadow hands are (debug dots)
-addEventListener("keydown", (e) => {
-  if (e.key === " ") location.reload(); // simplest reset: reload the page
-  if (e.key === "h") wall.showHands = !wall.showHands;
-});
 window.debug = { parent, child, projector, wall }; // handy in the browser console
 
 // Keep the picture the right shape when the window is resized
@@ -72,8 +68,19 @@ addEventListener("resize", () => {
 // 8. The loop: runs about 60 times a second, moves things on, redraws the scene
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
-  const dt = clock.getDelta(); // seconds since the last frame
+  const dt = Math.min(clock.getDelta(), 0.1); // seconds since the last frame
 
+  // Normally one step per frame. When skipping ahead to a beat, take lots of
+  // normal-sized steps per frame, so everything plays out the same, just faster.
+  for (let step = 0; step < time.scale; step++) tick(dt);
+
+  // Draw every frame, even while skipping: drawing is also what keeps the
+  // projector's maths up to date (and the black screen covers it anyway)
+  renderer.render(scene, camera);
+});
+
+// One step of the exhibit: track hands, update the wall and the visitors
+function tick(dt) {
   // "Tracking": where each visitor's hands are, turned into where their
   // shadows land on the wall. The wall uses this to light up bubbles.
   const hands = [];
@@ -90,5 +97,4 @@ renderer.setAnimationLoop(() => {
   wall.update(dt, hands, inShadow);
   parent.update(dt);
   child.update(dt);
-  renderer.render(scene, camera);
-});
+}

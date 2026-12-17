@@ -11,7 +11,9 @@ It needs a local server (opening index.html directly won't load the modules).
 
 **Live:** https://raemcc.github.io/shadow-exhibit/
 
-Press **space** to reset the scene. The earlier prototype is on the [`prototype`](https://github.com/raemcc/shadow-exhibit/tree/prototype) branch.
+Controls: the bar at the bottom jumps to any of the 8 storyboard beats (it fast-forwards there behind a black screen).
+Keys: **Space** restart, **Left/Right** previous/next beat, **1-8** jump to a beat, **H** hand-tracking dots, **C** hide/show the controls.
+Add `?clean` to the address to start with the controls and cursor hidden, for recording. The earlier prototype is on the [`prototype`](https://github.com/raemcc/shadow-exhibit/tree/prototype) branch.
 
 ## Code
 - `main.js` sets up the scene, `story.js` plays the visit beat by beat
