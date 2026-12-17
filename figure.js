@@ -103,12 +103,13 @@ export class Figure {
   // Start a pose.
   //   loop: true repeats it (walking). false plays once and holds the end frame.
   //   reverse: true plays it backwards, e.g. the reach backwards = arm going down.
-  play(pose, { loop = true, reverse = false } = {}) {
+  //   from: start part-way through (a frame number) instead of at the beginning
+  play(pose, { loop = true, reverse = false, from } = {}) {
     const count = this.poses[pose].length;
     this.pose = pose;
     this.loop = loop;
     this.direction = reverse ? -1 : 1;
-    this.frame = reverse ? count - 1 : 0;
+    this.frame = from ?? (reverse ? count - 1 : 0);
     this.clock = 0;
     this.showFrame();
   }
@@ -117,8 +118,15 @@ export class Figure {
   //   reachUp()                     one arm (their reachPose)
   //   reachUp({ bothHands: true })  both arms up
   //   reachDown()                   plays whichever reach it was backwards
-  reachUp({ bothHands = false } = {}) {
-    this.play(bothHands ? "reachup" : this.reachPose, { loop: false });
+  //   switchArms({ bothHands })     arms part-way down, then up in the other pose
+  reachUp({ bothHands = false, from } = {}) {
+    this.play(bothHands ? "reachup" : this.reachPose, { loop: false, from });
+  }
+  switchArms({ bothHands = false } = {}) {
+    this.reachDown();
+    // after half a second the arms are about halfway down; carry on up from
+    // there in the new pose (both reach sets have the same number of frames)
+    setTimeout(() => this.reachUp({ bothHands, from: this.frame }), 500);
   }
   reachDown() {
     this.play(this.pose, { loop: false, reverse: true });

@@ -73,6 +73,8 @@ export class Projector {
     );
     body.position.copy(POSITION).add(new THREE.Vector3(0, 0, 0.2));
     scene.add(body);
+
+    addTrackingCamera(scene);
   }
 
   get width() { return this.canvas.width; }
@@ -98,4 +100,44 @@ export class Projector {
   update() {
     this.texture.needsUpdate = true;
   }
+}
+
+// The tracking camera: a depth camera (like a Kinect) on a small stand beside
+// the projector, facing the wall. In the real exhibit this is what sees the
+// visitors' bodies and hands. In this prototype the tracking is simulated, so
+// it's only here to show where the hardware would go. It doesn't block the
+// projector's light (nothing here casts a shadow).
+function addTrackingCamera(scene) {
+  const camera = new THREE.Group();
+  const dark = new THREE.MeshStandardMaterial({ color: 0x2a2a30 });
+
+  // The stand: a thin pole from the floor
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5), dark);
+  pole.position.y = 0.25;
+  camera.add(pole);
+
+  // The camera body: a long, low bar
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.07, 0.07), dark);
+  bar.position.y = 0.535;
+  camera.add(bar);
+
+  // Three lenses on the front (facing the wall): infrared emitter, colour
+  // camera, infrared (depth) camera
+  const lens = new THREE.MeshBasicMaterial({ color: 0x111827 });
+  for (const x of [-0.09, 0.02, 0.09]) {
+    const l = new THREE.Mesh(new THREE.CircleGeometry(0.014, 16), lens);
+    l.position.set(x, 0.535, -0.036);
+    l.rotation.y = Math.PI; // face the wall
+    camera.add(l);
+  }
+  // A small red light, so it reads as "on"
+  const led = new THREE.Mesh(new THREE.CircleGeometry(0.006, 12), new THREE.MeshBasicMaterial({ color: 0xff3b30 }));
+  led.position.set(-0.045, 0.535, -0.036);
+  led.rotation.y = Math.PI;
+  camera.add(led);
+
+  // Beside the projector, at the back of the room
+  camera.position.set(POSITION.x + 0.45, 0, POSITION.z);
+  camera.traverse((m) => { m.castShadow = false; m.receiveShadow = false; });
+  scene.add(camera);
 }

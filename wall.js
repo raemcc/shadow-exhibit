@@ -32,7 +32,9 @@ const FLOAT = { distance: 0.008, speed: 0.6 }; // gentle idle bobbing
 const APPEAR = { time: 1.4, gap: 0.35, rise: 0.04 }; // fade-in: seconds, stagger, how far they float up
 const HOLD_TIME = 2.5; // seconds both people must hold a bubble to choose it
 const CHOSEN = { x: 0.5, y: 0.6, grow: 1.6, speed: 1.2 };
-const CREDITS = { speed: 0.06, gap: 0.075, width: 0.5, size: 42, dimTo: 0.3 }; // scroll speed (picture heights per second), line spacing, text block width (fraction of the picture), font size, how faded the bubble gets // where the chosen bubble moves to, how big it gets, how quickly
+// Credits: fade in/out time (seconds), reading time (seconds per word, plus a bit extra), line spacing, text block width (fraction of the picture), font size, how faded the bubble gets
+// (width 0.4 keeps the text clear of their shadows while they watch from the "watch" spots in story.js)
+const CREDITS = { fade: 1.5, perWord: 0.3, readExtra: 2, gap: 0.075, width: 0.4, size: 42, dimTo: 0.3 }; // where the chosen bubble moves to, how big it gets, how quickly
 
 // Distractions: your Fresco animations. width = fraction of the picture's width.
 const DISTRACTIONS = {
@@ -158,17 +160,20 @@ export class Wall {
     if (this.hint) this.hint.showing = false;
   }
 
-  // Credits: the chosen bubble fades out and turns grey, the lines scroll
-  // down the wall from top to bottom, and once they're off the bottom the
-  // bubble comes back to full colour. Returns a promise for when it's done.
+  // Credits: the chosen bubble fades out and turns grey, the text fades in
+  // in the middle of the wall, stays long enough to read, then fades out and
+  // the bubble comes back to full colour. Returns a promise for when it's done.
   rollCredits(lines) {
     this.dimChoice = true;
     return new Promise((done) => {
       setTimeout(() => {
-        // Wrap the text into a justified block, then start it just above the
-        // top of the wall so it floats down into view
-        const rows = this.wrapText(lines.join(" "));
-        this.credits = { rows, y: -rows.length * CREDITS.gap, done: () => {
+        // Wrap the text into a justified block, centred on the wall.
+        // How long it stays depends on how many words there are to read.
+        const text = lines.join(" ");
+        const rows = this.wrapText(text);
+        const hold = text.split(" ").length * CREDITS.perWord + CREDITS.readExtra;
+        const y = 0.5 - ((rows.length - 1) * CREDITS.gap) / 2;
+        this.credits = { rows, y, t: 0, hold, done: () => {
           this.dimChoice = false;
           setTimeout(done, 1200); // give the colour time to come back
         } };
@@ -390,7 +395,13 @@ export class Wall {
   drawCredits(ctx, width, height) {
     const c = this.credits;
     if (!c) return;
-    c.y += CREDITS.speed * this.dt; // float down the wall
+    // Fade in, hold while it's read, fade out
+    c.t += this.dt;
+    const { fade } = CREDITS;
+    const alpha = c.t < fade ? c.t / fade
+      : c.t < fade + c.hold ? 1
+      : Math.max(1 - (c.t - fade - c.hold) / fade, 0);
+    ctx.globalAlpha = alpha;
     ctx.fillStyle = "#ffffff";
     ctx.font = `${CREDITS.size}px "Chalkboard SE", "Comic Sans MS", cursive`;
     ctx.textAlign = "left";
@@ -413,8 +424,9 @@ export class Wall {
         x += ctx.measureText(word).width + gap;
       }
     });
-    // Top row gone off the bottom: finished
-    if (c.y > 1.05) {
+    ctx.globalAlpha = 1;
+    // Faded back out: finished
+    if (c.t >= fade * 2 + c.hold) {
       this.credits = null;
       c.done();
     }

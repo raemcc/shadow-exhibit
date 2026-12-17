@@ -16,7 +16,7 @@ export const SPOTS = {
     arrive: { x: 0.25, z: 4.6 }, // side by side with the child
     explore: { x: 1.3, z: 4.6 }, // left hand reaches Sleep
     together: { x: 0.36, z: 4.6 }, // left hand reaches Family
-    watch: { x: 1.7, z: 4.6 }, // off to the side, watching the credits
+    watch: { x: 1.2, z: 4.6 }, // to the side, watching the credits (shadow just clear of the text)
     guard: { x: 0.9, z: 4.6 }, // their side, once the barrage starts
     join: { x: 0.4, z: 4.6 }, // left arm reaches across over Family
     leave: { x: 4.6, z: 4.6 }, // off to the right, out of the room
@@ -27,7 +27,7 @@ export const SPOTS = {
     stepBack: { x: -0.5, z: 5.6 }, // closer to the projector: shadow grows
     explore: { x: -1.3, z: 5.6 }, // right hand reaches Hobby
     together: { x: -0.38, z: 4.6 }, // back in line with the parent; right hand reaches Family
-    watch: { x: -1.7, z: 4.6 },
+    watch: { x: -1.2, z: 4.6 },
     guard: { x: -0.9, z: 4.6 }, // their side, once the barrage starts
     guardBack: { x: -0.9, z: 5.8 }, // steps back: shadow grows
     join: { x: -0.29, z: 6.6 }, // further back still, arms wide, right hand meets the parent's
@@ -105,10 +105,10 @@ export async function playStory({ wall, parent, child }) {
   child.reachDown();
   await wait(1);
 
-  // They step out to the sides to watch (so their shadows don't block the
-  // text), while Family fades and turns grey and the message rolls down the
-  // wall like credits, floating down from the top as one justified block.
-  // When it's off the bottom, Family's colour comes back.
+  // They step out to the sides to watch (just far enough that their shadows
+  // don't block the text), while Family fades and turns grey and the message
+  // fades in as one justified block in the middle of the wall, stays long
+  // enough to read, then fades out. Then Family's colour comes back.
   goTo(parent, "watch", 1);
   goTo(child, "watch", 1);
   await wall.rollCredits([
@@ -132,17 +132,28 @@ export async function playStory({ wall, parent, child }) {
   await wait(1);
 
   // ---- Beat 5: Struggle --------------------------------------------------
-  // Panic: both arms up, each shuffling about on their own side with no plan.
+  // Panic: each shuffling about on their own side with no plan, switching
+  // between one arm and both arms up as they try to swat things away.
   // There's a gap between them, so lots get through and Family shrinks.
   parent.reachUp({ bothHands: true });
-  child.reachUp({ bothHands: true });
+  child.reachUp();
   await wait(0.6);
-  for (const [px, cx] of [[0.6, -1.1], [1.1, -0.6], [0.7, -1.0]]) {
+  // each step: where they shuffle to, and whether they switch arms first
+  // (null = keep the arms as they are)
+  const struggle = [
+    { px: 0.6, cx: -1.1, parent: null, child: null },
+    { px: 1.1, cx: -0.6, parent: "one", child: "both" },
+    { px: 0.7, cx: -1.0, parent: null, child: "one" },
+    { px: 1.0, cx: -0.8, parent: "both", child: "both" },
+  ];
+  for (const step of struggle) {
+    if (step.parent) parent.switchArms({ bothHands: step.parent === "both" });
+    if (step.child) child.switchArms({ bothHands: step.child === "both" });
     await Promise.all([
-      parent.walkTo(px, 4.6, { speed: 0.7, shuffle: true }),
-      child.walkTo(cx, 4.6, { speed: 0.7, shuffle: true }),
+      parent.walkTo(step.px, 4.6, { speed: 0.7, shuffle: true }),
+      child.walkTo(step.cx, 4.6, { speed: 0.7, shuffle: true }),
     ]);
-    await wait(0.3);
+    await wait(0.4);
   }
 
   // ---- Beat 6: Cooperate -------------------------------------------------
