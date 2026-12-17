@@ -13,9 +13,6 @@ import { loadImage, recolour, thicken } from "./images.js";
 import { speechBubble } from "./speech.js";
 
 const FPS = 8; // flipbook frames per second
-// Idle: when holding still, sway slowly between the held frame and the
-// nearest one that looks different, and "breathe" (a tiny up-and-down)
-const IDLE = { swayEvery: 0.6, breathe: 0.012, breatheSpeed: 1.8 };
 
 // Which hands count for hit detection in each pose. The hands are found from
 // the drawing itself (see findHands). Viewed from behind, the arm on the left
@@ -45,9 +42,6 @@ export class Figure {
     this.direction = 1; // 1 = forwards through the frames, -1 = backwards
     this.clock = 0;
     this.walk = null; // when walking somewhere: { x, z, speed, done }
-    this.idleClock = 0;
-    this.idleOther = false; // showing the sway frame instead of the held one
-    this.breathePhase = Math.random() * Math.PI * 2;
 
     // The cutout. Its size is set once the first image has loaded.
     this.material = new THREE.MeshBasicMaterial({
@@ -93,7 +87,6 @@ export class Figure {
           look: toTexture(recolour(thicken(img, LOOK_THICKNESS), COLOUR)),
           shadow: toTexture(shadow),
           shadowShape: shapeOf(shadow), // for working out what the shadow blocks
-          signature: signatureOf(img), // to tell which frames look the same
           hands: findHands(img, HANDS[pose] ?? []),
         };
       });
@@ -117,8 +110,6 @@ export class Figure {
     this.direction = reverse ? -1 : 1;
     this.frame = reverse ? count - 1 : 0;
     this.clock = 0;
-    this.idleClock = 0;
-    this.idleOther = false;
     this.showFrame();
   }
 
@@ -180,10 +171,6 @@ export class Figure {
     this.time += dt;
     this.moveTowardsTarget(dt);
 
-    // Breathing: stretch very slightly taller and back, feet staying on the floor
-    const h = this.height * (1 + IDLE.breathe * Math.sin(this.time * IDLE.breatheSpeed + this.breathePhase));
-    this.mesh.scale.y = h;
-    this.mesh.position.y = h / 2;
     // Keep the speech bubble above their head, nudged to their outer side
     // (parent right, child left) so it doesn't hide the middle of the wall
     if (this.bubble) {
@@ -191,11 +178,8 @@ export class Figure {
       const side = this.name === "parent" ? 0.6 : -0.6;
       this.bubble.position.set(x + side, this.height + 0.35, z);
     }
-    // Holding a pose (finished reaching, or standing): sway instead
-    if (this.isHolding()) {
-      this.sway(dt);
-      return;
-    }
+    // Holding a pose (finished reaching, or standing): stay on that frame
+    if (this.isHolding()) return;
 
     this.clock += dt;
     if (this.clock < 1 / FPS) return;
@@ -266,25 +250,6 @@ export class Figure {
       (this.direction === -1 && this.frame === 0);
   }
 
-  // Idle sway: every so often, swap between the held frame and the nearest
-  // frame (going back into the pose) that actually looks different
-  sway(dt) {
-    this.idleClock += dt;
-    if (this.idleClock < IDLE.swayEvery) return;
-    this.idleClock = 0;
-    this.idleOther = !this.idleOther;
-    const frames = this.poses[this.pose];
-    const held = this.frame;
-    let other = held;
-    if (this.idleOther) {
-      const step = held === 0 ? 1 : -1;
-      for (let i = held + step; i >= 0 && i < frames.length; i += step) {
-        if (frames[i].signature !== frames[held].signature) { other = i; break; }
-      }
-    }
-    this.showFrame(other);
-  }
-
   showFrame(index = this.frame) {
     const f = this.poses[this.pose][index];
     this.material.map = f.look;
@@ -336,20 +301,6 @@ function shapeOf(canvas) {
   const solid = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) solid[i] = data[i * 4 + 3] > 100 ? 1 : 0;
   return { w, h, data: solid };
-}
-
-// A quick fingerprint of a drawing: how many pixels are drawn in each strip.
-// Two frames with the same fingerprint look the same.
-function signatureOf(img) {
-  const c = document.createElement("canvas");
-  c.width = 32;
-  c.height = 32;
-  const ctx = c.getContext("2d");
-  ctx.drawImage(img, 0, 0, 32, 32);
-  const { data } = ctx.getImageData(0, 0, 32, 32);
-  let sig = "";
-  for (let i = 3; i < data.length; i += 4 * 8) sig += data[i] > 100 ? "1" : "0";
-  return sig;
 }
 
 function toTexture(canvas) {

@@ -31,7 +31,8 @@ export const SPOTS = {
     guard: { x: -0.9, z: 4.6 }, // their side, once the barrage starts
     guardBack: { x: -0.9, z: 5.8 }, // steps back: shadow grows
     join: { x: -0.29, z: 6.6 }, // further back still, arms wide, right hand meets the parent's
-    leave: { x: 4.3, z: 5.2 },
+    regroup: { x: -0.3, z: 4.6 }, // back in line beside the parent before leaving
+    leave: { x: 3.9, z: 4.6 }, // off to the right, staying in line with the parent
   },
 };
 
@@ -181,11 +182,14 @@ export async function playStory({ wall, parent, child }) {
   await wait(5);
 
   // ---- Beat 8: Leave -----------------------------------------------------
-  // They lower their arms and walk off chatting; the wall resets for the next pair.
+  // They lower their arms, the child walks back in line beside the parent,
+  // and they walk off to the right together; the wall resets for the next pair.
   parent.reachDown();
   child.reachDown();
   await wait(1);
+  await goTo(child, "regroup", 0.9);
+  await wait(0.4);
   parent.say("You did so well on that!");
   wall.reset();
-  await Promise.all([goTo(parent, "leave", 0.9), wait(0.3).then(() => goTo(child, "leave", 0.9))]);
+  await Promise.all([goTo(parent, "leave", 0.9), goTo(child, "leave", 0.9)]);
 }
