@@ -3,12 +3,6 @@
 Prototype visualisation for my Interaction Design TB1 exhibit (UFCFQ5-30-3) at We The Curious.
 A three.js scene of the exhibit room. The projector is a spotlight that projects the priority bubbles onto the wall, and the visitors (hand-drawn figures on flat planes) cast real shadows onto it.
 
-## Run it
-It needs a local server (opening index.html directly won't load the modules).
-
-- VS Code: install the **Live Server** extension, right-click `index.html` and choose **Open with Live Server**
-- or in a terminal in this folder: `npx serve`
-
 **Live:** https://raemcc.github.io/shadow-exhibit/
 
 Controls: the bar at the bottom jumps to any of the 8 storyboard beats (it fast-forwards there behind a black screen).
